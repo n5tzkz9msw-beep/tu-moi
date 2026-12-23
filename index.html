@@ -12,17 +12,21 @@
   .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; }
   .en { font-size: 20px; font-weight: bold; cursor: pointer; }
   .del { width: auto; background: #555; margin-left: auto; }
+  #status { color: #9ab; font-size: 14px; min-height: 18px; }
 </style>
 </head>
 <body>
 <h2>Từ mới</h2>
 <input id="en" placeholder="Từ tiếng Anh">
 <input id="vi" placeholder="Nghĩa tiếng Việt">
-<input id="img" placeholder="Link hình ảnh (không bắt buộc)">
+<input id="img" placeholder="Link hình (để trống = tự tìm)">
 <button id="addBtn">Thêm từ</button>
+<div id="status"></div>
 <div id="list"></div>
 
 <script>
+const PIXABAY_KEY = "59351610-70724fb84c792f4fb10c23bba";
+
 let words = [];
 try {
   words = JSON.parse(localStorage.getItem("words")) || [];
@@ -42,11 +46,33 @@ function speak(text) {
   speechSynthesis.speak(u);
 }
 
-function addWord() {
+async function findImage(query) {
+  try {
+    const q = encodeURIComponent(query);
+    const url = `https://pixabay.com/api/?key=${PIXABAY_KEY}&q=${q}&image_type=photo&safesearch=true&per_page=3`;
+    const res = await fetch(url);
+    if (!res.ok) return "";
+    const data = await res.json();
+    if (data.hits && data.hits.length > 0) {
+      return data.hits[0].webformatURL;
+    }
+  } catch (e) {}
+  return "";
+}
+
+async function addWord() {
   const en = document.getElementById("en").value.trim();
   const vi = document.getElementById("vi").value.trim();
-  const img = document.getElementById("img").value.trim();
+  let img = document.getElementById("img").value.trim();
   if (!en || !vi) return;
+
+  const status = document.getElementById("status");
+  if (!img) {
+    status.textContent = "Đang tìm hình...";
+    img = await findImage(en);
+    status.textContent = img ? "" : "Không tìm thấy hình.";
+  }
+
   words.push({ en: en, vi: vi, img: img });
   save();
   document.getElementById("en").value = "";
