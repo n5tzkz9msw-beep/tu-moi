@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Từ mới</title>
+<style>
+  body { font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; background: #111; color: #eee; }
+  input, button { font-size: 16px; padding: 10px; margin: 4px 0; width: 100%; box-sizing: border-box; border-radius: 8px; border: none; }
+  button { background: #3478f6; color: white; }
+  .card { background: #222; border-radius: 12px; padding: 12px; margin: 12px 0; display: flex; gap: 12px; align-items: center; }
+  .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; }
+  .en { font-size: 20px; font-weight: bold; cursor: pointer; }
+  .del { width: auto; background: #555; margin-left: auto; }
+</style>
+</head>
+<body>
+<h2>Từ mới</h2>
+<input id="en" placeholder="Từ tiếng Anh">
+<input id="vi" placeholder="Nghĩa tiếng Việt">
+<input id="img" placeholder="Link hình ảnh (không bắt buộc)">
+<button id="addBtn">Thêm từ</button>
+<div id="list"></div>
+
+<script>
+let words = [];
+try {
+  words = JSON.parse(localStorage.getItem("words")) || [];
+} catch (e) {
+  words = [];
+}
+
+function save() {
+  localStorage.setItem("words", JSON.stringify(words));
+}
+
+function speak(text) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-GB";
+  u.rate = 0.8;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+function addWord() {
+  const en = document.getElementById("en").value.trim();
+  const vi = document.getElementById("vi").value.trim();
+  const img = document.getElementById("img").value.trim();
+  if (!en || !vi) return;
+  words.push({ en: en, vi: vi, img: img });
+  save();
+  document.getElementById("en").value = "";
+  document.getElementById("vi").value = "";
+  document.getElementById("img").value = "";
+  render();
+}
+
+function removeWord(i) {
+  words.splice(i, 1);
+  save();
+  render();
+}
+
+function render() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  words.forEach(function (w, i) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    if (w.img) {
+      const pic = document.createElement("img");
+      pic.src = w.img;
+      pic.onerror = function () { pic.style.display = "none"; };
+      card.appendChild(pic);
+    }
+
+    const text = document.createElement("div");
+    const en = document.createElement("div");
+    en.className = "en";
+    en.textContent = w.en;
+    en.onclick = function () { speak(w.en); };
+    const vi = document.createElement("div");
+    vi.textContent = w.vi;
+    text.appendChild(en);
+    text.appendChild(vi);
+    card.appendChild(text);
+
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "Xóa";
+    del.onclick = function () { removeWord(i); };
+    card.appendChild(del);
+
+    list.appendChild(card);
+  });
+}
+
+document.getElementById("addBtn").onclick = addWord;
+render();
+</script>
+</body>
+</html>
